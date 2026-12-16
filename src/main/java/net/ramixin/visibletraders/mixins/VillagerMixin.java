@@ -2,6 +2,7 @@ package net.ramixin.visibletraders.mixins;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ReputationEventHandler;
@@ -65,6 +66,10 @@ public abstract class VillagerMixin extends AbstractVillager implements Reputati
         if(this.offers == null)
             this.lockedTradeData.setValue(null);
         ifPresent(data -> data.tick((Villager) (Object) this, this::appendLockedOffer));
+        // deferred level-up: rewardTradeXp was blocked while trades were generating
+        LockedTradeData d = lockedTradeData.get();
+        if(d != null && !d.isGenerating() && this.level() instanceof ServerLevel serverLevel && this.shouldIncreaseLevel())
+            this.increaseMerchantCareer(serverLevel);
     }
 
     @Inject(method = "updateTrades", at = @At("HEAD"), cancellable = true)
@@ -90,15 +95,16 @@ public abstract class VillagerMixin extends AbstractVillager implements Reputati
         return result.get();
     }
 
-    @WrapOperation(method = "customServerAiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/npc/villager/Villager;isTrading()Z", ordinal = 0))
+    @WrapOperation(method = "rewardTradeXp", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/npc/villager/Villager;shouldIncreaseLevel()Z"))
     private boolean preventUpgradeIfStillGeneratingTrades(Villager instance, Operation<Boolean> original) {
-        boolean originalResult = original.call(instance);
-        if(originalResult) return true;
-        if(lockedTradeData.get() == null) return false;
         LockedTradeData data = lockedTradeData.get();
-        return data.isGenerating();
+        if(data != null && data.isGenerating()) return false;
+        return original.call(instance);
     }
 
+    @Shadow private boolean shouldIncreaseLevel() { throw new AssertionError(); }
+
+    @Shadow private void increaseMerchantCareer(ServerLevel level) { throw new AssertionError(); }
 
     @Override
     public void visibleTraders$setLockedTradeData(LockedTradeData data) {

@@ -11,8 +11,7 @@
   "compatibilityLevel": "JAVA_25",
   "client": [
     "client.MerchantMenuMixin",
-    "client.MerchantScreenMixin",
-    "client.TradeOfferButtonMixin"
+    "client.MerchantScreenMixin"
   ],
   "mixins": [
     "MerchantMixin",
