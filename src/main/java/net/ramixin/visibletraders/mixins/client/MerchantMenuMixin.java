@@ -22,14 +22,13 @@ public abstract class MerchantMenuMixin implements ClientMerchantMenuDuck {
     @Final
     private Merchant trader;
 
+    @Shadow
+    private Runnable onTradesChanged;
     @Unique
     private final Mutable<MerchantOffers> combinedOffers = new MutableObject<>();
 
     @Unique
     private boolean useCombinedOffers = false;
-
-    @Unique
-    private int combinedOffersScopeDepth = 0;
 
     @Override
     public void visibleTraders$setLockedTradeOffers(Optional<MerchantOffers> maybeOffers) {
@@ -37,6 +36,7 @@ public abstract class MerchantMenuMixin implements ClientMerchantMenuDuck {
         combined.addAll(this.trader.getOffers());
         maybeOffers.ifPresent(combined::addAll);
         combinedOffers.setValue(combined);
+        onTradesChanged.run();
     }
 
     @Override
@@ -44,21 +44,8 @@ public abstract class MerchantMenuMixin implements ClientMerchantMenuDuck {
         useCombinedOffers = true;
     }
 
-    @Override
-    public void visibleTraders$beginCombinedOffersScope() {
-        combinedOffersScopeDepth++;
-    }
-
-    @Override
-    public void visibleTraders$endCombinedOffersScope() {
-        combinedOffersScopeDepth = Math.max(0, combinedOffersScopeDepth - 1);
-    }
-
     @WrapMethod(method = "getOffers")
     private MerchantOffers useCombinedOffersIfEnabled(Operation<MerchantOffers> original) {
-        if(combinedOffersScopeDepth > 0 && combinedOffers.get() != null) {
-            return combinedOffers.get();
-        }
         if(useCombinedOffers && combinedOffers.get() != null) {
             useCombinedOffers = false;
             return combinedOffers.get();

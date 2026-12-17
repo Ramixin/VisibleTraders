@@ -81,6 +81,7 @@ public abstract class VillagerMixin extends AbstractVillager implements Reputati
         if(this.offers == null) return false;
         AtomicBoolean result = new AtomicBoolean(false);
         ifPresent(data -> {
+            if(this.offers == null) return;
             Optional<MerchantOffers> dismissedTrades = data.popTradeSet();
             if(dismissedTrades.isPresent()) {
                 this.offers.addAll(dismissedTrades.get());
@@ -130,8 +131,6 @@ public abstract class VillagerMixin extends AbstractVillager implements Reputati
     @Override
     public void visibleTraders$requestOffers(ServerPlayer player) {
         VisibleTradersCommon.getMedium().sendPayload(player, new ClientboundLockedTradesPayload(Optional.empty()));
-        LockedTradeData data = lockedTradeData.get();
-        if(data != null)
-            data.requestOffers(player);
+        ifPresent(data -> data.requestOffers(player));
     }
 }
